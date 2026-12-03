@@ -8,7 +8,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
 	android:orientation="vertical"
-	android:background="@color/background_app">
+	android:background="@drawable/goku_launcher_background">
 	<ScrollView
 		android:layout_width="match_parent"
 		android:layout_height="0dp"
@@ -82,6 +82,13 @@
 				android:drawableStart="@drawable/ic_px_folder"
 				android:text="@string/mcl_button_open_directory"
 				app:layout_constraintTop_toBottomOf="@id/share_logs_button" />
+
+            <com.kdt.mcgui.LauncherMenuButton
+                android:id="@+id/goku_customize_button"
+                style="@style/LauncherMenuButton.Universal"
+                android:layout_width="match_parent"
+                android:text="Goku Customization"
+                app:layout_constraintTop_toBottomOf="@id/open_files_button" />
 		</androidx.constraintlayout.widget.ConstraintLayout>
 	</ScrollView>
 
