@@ -4,6 +4,9 @@ import static git.artdeell.mojo.Tools.openPath;
 import static git.artdeell.mojo.Tools.shareLog;
 
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -55,6 +58,7 @@ public class MainMenuFragment extends Fragment {
         Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
+        Button mCustomizeButton = view.findViewById(R.id.goku_customize_button);
 
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
@@ -88,12 +92,88 @@ public class MainMenuFragment extends Fragment {
         mShareLogsButton.setOnClickListener((v) -> shareLog(requireContext()));
 
         mOpenDirectoryButton.setOnClickListener((v)-> openGameDirectory(v.getContext()));
+        mCustomizeButton.setOnClickListener(v -> showGokuCustomization(view));
+        applySavedGokuBackground(view);
 
 
         mNewsButton.setOnLongClickListener((v)->{
             Tools.swapFragment(requireActivity(), GamepadMapperFragment.class, GamepadMapperFragment.TAG, null);
             return true;
         });
+    }
+
+
+    private void showGokuCustomization(View root) {
+        String[] sections = {"Theme colors", "Background style", "Performance preset"};
+        new AlertDialog.Builder(requireContext()).setTitle("Goku Customization")
+                .setItems(sections, (dialog, which) -> {
+                    if (which == 0) chooseGokuTheme(root);
+                    else if (which == 1) chooseGokuBackground(root);
+                    else choosePerformancePreset();
+                }).setNegativeButton("Close", null).show();
+    }
+
+    private void chooseGokuTheme(View root) {
+        String[] names = {"Goku Blue", "Emerald", "Purple", "Classic"};
+        int[][] colors = {
+                {Color.rgb(16,24,39), Color.rgb(23,44,73)},
+                {Color.rgb(10,35,30), Color.rgb(20,90,65)},
+                {Color.rgb(28,18,45), Color.rgb(76,38,115)},
+                {Color.rgb(30,30,30), Color.rgb(70,70,70)}
+        };
+        new AlertDialog.Builder(requireContext()).setTitle("Theme colors")
+                .setSingleChoiceItems(names, -1, (d, which) -> {
+                    requireContext().getSharedPreferences("goku_appearance", Context.MODE_PRIVATE)
+                            .edit().putInt("theme", which).putInt("background", which).apply();
+                    applyGokuColors(root, colors[which]);
+                    d.dismiss();
+                }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void chooseGokuBackground(View root) {
+        String[] names = {"Blue gradient", "Dark solid", "Green gradient", "Purple gradient"};
+        int[][] colors = {
+                {Color.rgb(16,24,39), Color.rgb(23,44,73)},
+                {Color.rgb(12,12,16), Color.rgb(12,12,16)},
+                {Color.rgb(8,32,24), Color.rgb(20,80,55)},
+                {Color.rgb(25,15,40), Color.rgb(70,35,100)}
+        };
+        new AlertDialog.Builder(requireContext()).setTitle("Background style")
+                .setSingleChoiceItems(names, -1, (d, which) -> {
+                    requireContext().getSharedPreferences("goku_appearance", Context.MODE_PRIVATE)
+                            .edit().putInt("background", which).apply();
+                    applyGokuColors(root, colors[which]);
+                    d.dismiss();
+                }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void choosePerformancePreset() {
+        String[] presets = {"Low-end (reduced effects)", "Balanced", "High quality"};
+        new AlertDialog.Builder(requireContext()).setTitle("Performance preset")
+                .setSingleChoiceItems(presets, -1, (d, which) -> {
+                    requireContext().getSharedPreferences("goku_performance", Context.MODE_PRIVATE)
+                            .edit().putInt("preset", which).apply();
+                    Toast.makeText(requireContext(),
+                            "Preset saved; it does not change Minecraft graphics yet.",
+                            Toast.LENGTH_LONG).show();
+                    d.dismiss();
+                }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void applySavedGokuBackground(View root) {
+        int[][] backgrounds = {
+                {Color.rgb(16,24,39), Color.rgb(23,44,73)},
+                {Color.rgb(12,12,16), Color.rgb(12,12,16)},
+                {Color.rgb(8,32,24), Color.rgb(20,80,55)},
+                {Color.rgb(25,15,40), Color.rgb(70,35,100)}
+        };
+        int selected = requireContext().getSharedPreferences("goku_appearance", Context.MODE_PRIVATE)
+                .getInt("background", 0);
+        applyGokuColors(root, backgrounds[Math.max(0, Math.min(selected, backgrounds.length - 1))]);
+    }
+
+    private void applyGokuColors(View root, int[] colors) {
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors));
     }
 
     private void openGameDirectory(Context context) {
