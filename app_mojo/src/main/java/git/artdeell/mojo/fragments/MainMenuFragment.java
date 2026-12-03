@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.graphics.Typeface;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.Toast;
@@ -58,6 +59,23 @@ public class MainMenuFragment extends Fragment {
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
+
+        // Lightweight staggered entrance animation; avoids extra animation libraries.
+        View[] menuItems = {mNewsButton, mDiscordButton, mCustomControlButton,
+                mInstallJarButton, mShareLogsButton, mOpenDirectoryButton,
+                mVersionSpinner, mEditProfileButton, mPlayButton};
+        for (int i = 0; i < menuItems.length; i++) {
+            View item = menuItems[i];
+            item.setAlpha(0f);
+            item.setTranslationY(14f);
+            item.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(i * 45L).setDuration(260L).start();
+        }
+        // Pixel-like system monospace fallback; exact Minecraft font asset is not bundled yet.
+        for (Button button : new Button[]{mNewsButton, mDiscordButton, mCustomControlButton,
+                mInstallJarButton, mShareLogsButton, mOpenDirectoryButton, mPlayButton}) {
+            button.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        }
 
         mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
         mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.social_media_invite)));
