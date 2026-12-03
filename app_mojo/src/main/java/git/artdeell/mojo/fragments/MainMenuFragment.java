@@ -6,6 +6,10 @@ import static git.artdeell.mojo.Tools.shareLog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -40,6 +44,20 @@ public class MainMenuFragment extends Fragment {
     public static final String TAG = "MainMenuFragment";
 
     private mcVersionSpinner mVersionSpinner;
+
+    private final ActivityResultLauncher<String[]> mBackgroundPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null || getView() == null) return;
+                try {
+                    requireContext().getContentResolver().takePersistableUriPermission(
+                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    requireContext().getSharedPreferences("goku_appearance", Context.MODE_PRIVATE)
+                            .edit().putString("background_uri", uri.toString()).apply();
+                    applyCustomBackground(getView(), uri);
+                } catch (Exception e) {
+                    Toast.makeText(requireContext(), "Could not use that image.", Toast.LENGTH_LONG).show();
+                }
+            });
 
     private final ActivityResultLauncher<Object> mModInstallerLauncher =
             registerForActivityResult(new OpenDocumentWithExtension("jar"), (data)->{
@@ -104,11 +122,12 @@ public class MainMenuFragment extends Fragment {
 
 
     private void showGokuCustomization(View root) {
-        String[] sections = {"Theme colors", "Background style", "Performance preset"};
+        String[] sections = {"Theme colors", "Background style", "Choose background image…", "Performance preset"};
         new AlertDialog.Builder(requireContext()).setTitle("Goku Customization")
                 .setItems(sections, (dialog, which) -> {
                     if (which == 0) chooseGokuTheme(root);
                     else if (which == 1) chooseGokuBackground(root);
+                    else if (which == 2) mBackgroundPicker.launch(new String[]{"image/*"});
                     else choosePerformancePreset();
                 }).setNegativeButton("Close", null).show();
     }
@@ -160,7 +179,23 @@ public class MainMenuFragment extends Fragment {
                 }).setNegativeButton("Cancel", null).show();
     }
 
+    private void applyCustomBackground(View root, Uri uri) throws Exception {
+        try (java.io.InputStream stream = requireContext().getContentResolver().openInputStream(uri)) {
+            android.graphics.Bitmap bitmap = BitmapFactory.decodeStream(stream);
+            if (bitmap == null) throw new java.io.IOException("Unsupported image");
+            root.setBackground(new BitmapDrawable(getResources(), bitmap));
+        }
+    }
+
     private void applySavedGokuBackground(View root) {
+        String savedUri = requireContext().getSharedPreferences("goku_appearance", Context.MODE_PRIVATE)
+                .getString("background_uri", null);
+        if (savedUri != null) {
+            try {
+                applyCustomBackground(root, Uri.parse(savedUri));
+                return;
+            } catch (Exception ignored) { }
+        }
         int[][] backgrounds = {
                 {Color.rgb(16,24,39), Color.rgb(23,44,73)},
                 {Color.rgb(12,12,16), Color.rgb(12,12,16)},
